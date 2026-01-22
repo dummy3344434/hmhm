@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Custom Monaco Editor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body { 
+      margin: 0; 
+      display: flex; 
+      flex-direction: column; 
+      height: 100vh; 
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); 
+      color: #fff; 
+      font-family: 'Roboto Mono', monospace; 
+    }
+
+    #editor { flex: 1; border-top: 3px solid #ff00ff; border-bottom: 3px solid #00ffff; }
+
+    .settings-menu { 
+      position: fixed; 
+      top: 20px; 
+      right: 20px; 
+      background: rgba(30,30,46,0.95); 
+      border: 2px solid #ff00ff; 
+      border-radius: 12px; 
+      padding: 20px; 
+      display: flex; 
+      flex-direction: column; 
+      gap: 15px; 
+      width: 220px;
+      box-shadow: 0 0 20px #ff00ff;
+      transition: transform 0.3s ease, box-shadow 0.3s ease, max-height 0.5s ease;
+      overflow: hidden;
+      max-height: 500px;
+    }
+
+    .settings-menu.collapsed { max-height: 40px; padding: 10px; }
+
+    .settings-menu:hover { 
+      transform: scale(1.05);
+      box-shadow: 0 0 40px #00ffff, 0 0 60px #ff00ff;
+    }
+
+    .settings-menu label { display: flex; align-items: center; gap: 8px; font-weight: bold; color: #fff; }
+
+    .settings-menu input[type=number], .settings-menu select, .settings-menu input[type=color] {
+      background: #1e1e2e;
+      color: #fff;
+      border: 1px solid #ff00ff;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: 'Roboto Mono', monospace;
+      transition: all 0.3s ease;
+    }
+
+    .settings-menu input[type=number]:hover, .settings-menu select:hover, .settings-menu input[type=color]:hover {
+      border-color: #00ffff;
+      box-shadow: 0 0 10px #00ffff;
+    }
+
+    .settings-menu input[type=number]:focus, .settings-menu select:focus, .settings-menu input[type=color]:focus {
+      border-color: #00ffff;
+      outline: none;
+      box-shadow: 0 0 15px #00ffff;
+    }
+
+    .settings-menu input[type=checkbox] {
+      width: 18px; height: 18px; accent-color: #ff00ff;
+      cursor: pointer;
+    }
+
+    .toggle-button {
+      background: #ff00ff;
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+    }
+
+    .toggle-button:hover {
+      background: #00ffff;
+      box-shadow: 0 0 15px #00ffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="settings-menu" id="settingsMenu">
+    <button class="toggle-button" id="toggleSettings">⚙ Settings</button>
+    <div id="settingsContent">
+      <label>Font Size: <input type="number" id="fontSize" value="14" min="8" max="40"></label>
+      <label>Tab Size: <input type="number" id="tabSize" value="2" min="1" max="8"></label>
+      <label>Line Numbers: <input type="checkbox" id="lineNumbers" checked></label>
+      <label>Theme: 
+        <select id="themeSelect">
+          <option value="cyberpunk">Cyberpunk</option>
+          <option value="vs-dark">VS Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </label>
+      <label>Cursor Color: <input type="color" id="cursorColor" value="#ffcc00"></label>
+      <label>Selection Color: <input type="color" id="selectionColor" value="#264f78"></label>
+    </div>
+  </div>
+
+  <div id="editor"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.43.0/min/vs/loader.js"></script>
+  <script>
+    require.config({ paths: { 'vs': 'https://cdn.jsdelivr.net/npm/monaco-editor@0.43.0/min/vs' }});
+    require(['vs/editor/editor.main'], function () {
+      monaco.editor.defineTheme('cyberpunk', {
+        base: 'vs-dark',
+        inherit: true,
+        rules: [
+          { token: 'comment', foreground: '6a9955', fontStyle: 'italic' },
+          { token: 'keyword', foreground: 'c586c0', fontStyle: 'bold' },
+          { token: 'string', foreground: 'ce9178' },
+          { token: 'number', foreground: 'b5cea8' },
+          { token: 'identifier', foreground: '9cdcfe' },
+          { token: 'function', foreground: 'dcdcaa' }
+        ],
+        colors: {
+          'editor.background': '#1e1e2e',
+          'editor.foreground': '#d4d4d4',
+          'editorCursor.foreground': '#ffcc00',
+          'editor.lineHighlightBackground': '#2a2a40',
+          'editorLineNumber.foreground': '#8585a7',
+          'editor.selectionBackground': '#264f78',
+          'editor.inactiveSelectionBackground': '#3a3d41'
+        }
+      });
+
+      const editor = monaco.editor.create(document.getElementById('editor'), {
+        value: '// Welcome to your ultra-stylish Monaco Editor!\nfunction hello() {\n  console.log("Hello World!");\n}',
+        language: 'javascript',
+        theme: 'cyberpunk',
+        fontSize: 14,
+        tabSize: 2,
+        lineNumbers: 'on',
+        automaticLayout: true
+      });
+
+      // Settings elements
+      const fontSizeInput = document.getElementById('fontSize');
+      const tabSizeInput = document.getElementById('tabSize');
+      const lineNumbersInput = document.getElementById('lineNumbers');
+      const themeSelect = document.getElementById('themeSelect');
+      const cursorColorInput = document.getElementById('cursorColor');
+      const selectionColorInput = document.getElementById('selectionColor');
+      const toggleButton = document.getElementById('toggleSettings');
+      const settingsMenu = document.getElementById('settingsMenu');
+      const settingsContent = document.getElementById('settingsContent');
+
+      fontSizeInput.addEventListener('input', () => editor.updateOptions({ fontSize: Number(fontSizeInput.value) }));
+      tabSizeInput.addEventListener('input', () => editor.updateOptions({ tabSize: Number(tabSizeInput.value) }));
+      lineNumbersInput.addEventListener('change', () => editor.updateOptions({ lineNumbers: lineNumbersInput.checked ? 'on' : 'off' }));
+      themeSelect.addEventListener('change', () => monaco.editor.setTheme(themeSelect.value));
+      cursorColorInput.addEventListener('input', () => editor.updateOptions({ cursorBlinking: 'blink', cursorStyle: 'line', cursorColor: cursorColorInput.value }));
+      selectionColorInput.addEventListener('input', () => editor.updateOptions({ selectionBackground: selectionColorInput.value }));
+
+      toggleButton.addEventListener('click', () => {
+        settingsMenu.classList.toggle('collapsed');
+      });
+
+      // Save / Download logic
+      function downloadCode() {
+        const blob = new Blob([editor.getValue()], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'code.js';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.key === 's') { // Ctrl + S
+          e.preventDefault();
+          downloadCode();
+        }
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 's') { // Ctrl + Shift + S
+          e.preventDefault();
+          downloadCode(); // For demo, same as save
+          alert('Save to directory triggered (simulated in browser)');
+        }
+      });
+
+    });
+  </script>
+</body>
+</html>
